@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Корпорация НЕКСУС | Мы правим миром!</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/MTLLoader.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0a0a1a;
+            color: #e0e0ff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(20, 20, 60, 0.8) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(40, 10, 80, 0.6) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(10, 30, 70, 0.7) 0%, transparent 50%);
+            z-index: -2;
+        }
+
+        .cyber-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* Анимированные линии */
+        .scan-line {
+            position: fixed;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.7), transparent);
+            z-index: 999;
+            animation: scan 3s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Кибер-глитч эффект */
+        .glitch {
+            position: relative;
+            display: inline-block;
+        }
+
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff00ff;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #00ffff;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(31px, 9999px, 94px, 0); }
+            4% { clip: rect(112px, 9999px, 76px, 0); }
+            8% { clip: rect(85px, 9999px, 77px, 0); }
+            12% { clip: rect(27px, 9999px, 97px, 0); }
+            16% { clip: rect(64px, 9999px, 98px, 0); }
+            20% { clip: rect(61px, 9999px, 85px, 0); }
+            24% { clip: rect(99px, 9999px, 114px, 0); }
+            28% { clip: rect(34px, 9999px, 115px, 0); }
+            32% { clip: rect(98px, 9999px, 129px, 0); }
+            36% { clip: rect(43px, 9999px, 96px, 0); }
+            40% { clip: rect(37px, 9999px, 93px, 0); }
+            100% { clip: rect(37px, 9999px, 93px, 0); }
+        }
+
+        @keyframes glitch-anim2 {
+            0% { clip: rect(129px, 9999px, 36px, 0); }
+            4% { clip: rect(67px, 9999px, 62px, 0); }
+            8% { clip: rect(40px, 9999px, 73px, 0); }
+            12% { clip: rect(102px, 9999px, 179px, 0); }
+            16% { clip: rect(129px, 9999px, 154px, 0); }
+            20% { clip: rect(86px, 9999px, 30px, 0); }
+            24% { clip: rect(119px, 9999px, 87px, 0); }
+            28% { clip: rect(129px, 9999px, 47px, 0); }
+            32% { clip: rect(37px, 9999px, 115px, 0); }
+            36% { clip: rect(73px, 9999px, 13px, 0); }
+            40% { clip: rect(188px, 9999px, 49px, 0); }
+            100% { clip: rect(188px, 9999px, 49px, 0); }
+        }
+
+        /* Основные стили */
+        header {
+            background: rgba(10, 10, 30, 0.95);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #000;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 255, 255, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(0, 255, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 255, 255, 0); }
+        }
+
+        .logo-text {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 30px;
+        }
+
+        nav a {
+            color: #e0e0ff;
+            text-decoration: none;
+            font-size: 18px;
+            padding: 10px 15px;
+            border-radius: 5px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        nav a:hover {
+            background: rgba(0, 255, 255, 0.1);
+            color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: #00ffff;
+            transition: width 0.3s;
+        }
+
+        nav a:hover::after {
+            width: 100%;
+        }
+
+        .main-title {
+            text-align: center;
+            padding: 80px 20px 40px;
+            position: relative;
+        }
+
+        .main-title h1 {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.7);
+            position: relative;
+        }
+
+        .main-title p {
+            font-size: 1.5rem;
+            max-width: 800px;
+            margin: 0 auto 40px;
+            color: #a0a0ff;
+        }
+
+        .create-avatar-btn {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            color: #000;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+            box-shadow: 0 0 25px rgba(255, 0, 255, 0.5);
+            margin: 10px;
+        }
+
+        .create-avatar-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(0, 255, 255, 0.7);
+            letter-spacing: 2px;
+        }
+
+        /* Кнопки действий */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 40px 0;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: linear-gradient(45deg, #ff3333, #ff0066);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+        }
+
+        .action-btn.blue {
+            background: linear-gradient(45deg, #0066ff, #00ccff);
+            box-shadow: 0 0 20px rgba(0, 102, 255, 0.5);
+        }
+
+        .action-btn.green {
+            background: linear-gradient(45deg, #00cc66, #00ff99);
+            box-shadow: 0 0 20px rgba(0, 204, 102, 0.5);
+        }
+
+        /* 3D контейнеры */
+        .model-container {
+            width: 100%;
+            height: 500px;
+            margin: 40px auto;
+            position: relative;
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 255, 255, 0.2);
+        }
+
+        .model-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .model-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #00ffff;
+            max-width: 400px;
+        }
+
+        .model-info h3 {
+            color: #00ffff;
+            margin-bottom: 10px;
+        }
+
+        /* Грид для 3D моделей */
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        /* Основной контент */
+        .content-section {
+            padding: 60px 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ff00ff;
+            display: inline-block;
+            color: #ff00ff;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 60px;
+        }
+
+        .info-card {
+            background: rgba(20, 20, 40, 0.8);
+            border-radius: 10px;
+            padding: 25px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-card:hover {
+            transform: translateY(-10px);
+            border-color: #00ffff;
+            box-shadow: 0 10px 30px rgba(0, 255, 255, 0.2);
+        }
+
+        .info-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, #ff00ff, #00ffff);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            color: #00ffff;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i {
+            color: #ff00ff;
+        }
+
+        .person-list {
+            list-style: none;
+        }
+
+        .person-item {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .person-name {
+            color: #ffcc00;
+            font-weight: bold;
+        }
+
+        .person-reason {
+            color: #ff6666;
+            font-size: 0.9rem;
+        }
+
+        .person-details {
+            margin-top: 5px;
+            font-size: 0.85rem;
+            color: #aaa;
+            font-style: italic;
+            width: 100%;
+        }
+
+        /* Проекты */
+        .projects-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+        }
+
+        .project-card {
+            background: rgba(30, 30, 60, 0.8);
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-card:hover {
+            border-color: #ff00ff;
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.3);
+        }
+
+        .project-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 20px;
+            background: linear-gradient(45deg, #6600ff, #ff00ff);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .project-name {
+            font-size: 1.3rem;
+            color: #00ffff;
+            margin-bottom: 10px;
+        }
+
+        .project-btn {
+            background: rgba(0, 255, 255, 0.1);
+            color: #00ffff;
+            border: 1px solid #00ffff;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+
+        .project-btn:hover {
+            background: rgba(0, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* Заявка на сотрудничество */
+        .application-section {
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid #ff3333;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 60px 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .application-section::before {
+            content: 'ВНИМАНИЕ!';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff3333;
+            color: white;
+            padding: 5px 30px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .application-text {
+            font-size: 1.5rem;
+            color: #ffcc00;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+
+        .application-form {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(30, 30, 60, 0.9);
+            padding: 30px;
+            border-radius: 10px;
+            border: 1px solid #00ffff;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .form-group textarea {
+            width: 100%;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #444;
+            border-radius: 5px;
+            padding: 15px;
+            color: white;
+            font-size: 1rem;
+            resize: vertical;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        /* Мини-игра */
+        .minigame-section {
+            background: rgba(0, 0, 0, 0.9);
+            border: 3px solid #00ffff;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 60px 0;
+            text-align: center;
+        }
+
+        .minigame-title {
+            font-size: 2rem;
+            color: #00ffff;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
+        }
+
+        .planet-container {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            margin: 30px auto;
+            border: 2px solid rgba(255, 0, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #planet-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .planet-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .planet-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ff00ff;
+            max-width: 300px;
+        }
+
+        /* Чат с организатором */
+        .chat-section {
+            background: rgba(0, 0, 0, 0.9);
+            border: 3px solid #ff00ff;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 60px 0;
+        }
+
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            background: rgba(20, 20, 40, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: rgba(0, 100, 255, 0.3);
+            margin-left: auto;
+            border: 1px solid #0066ff;
+        }
+
+        .message.organizer {
+            background: rgba(255, 0, 100, 0.3);
+            margin-right: auto;
+            border: 1px solid #ff0066;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        /* Футер */
+        footer {
+            background: rgba(5, 5, 20, 0.95);
+            padding: 40px;
+            text-align: center;
+            border-top: 2px solid #ff00ff;
+            margin-top: 60px;
+        }
+
+        .footer-logo {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .copyright {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 20px;
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: rgba(20, 20, 50, 0.95);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90%;
+            border-radius: 15px;
+            padding: 30px;
+            border: 3px solid #00ffff;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.5);
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #ff3366;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* Аватар конструктор */
+        .avatar-creator {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .avatar-container {
+            background: rgba(20, 20, 50, 0.95);
+            width: 90%;
+            max-width: 1000px;
+            height: 80%;
+            border-radius: 15px;
+            padding: 30px;
+            border: 3px solid #00ffff;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.5);
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .creator-title {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #00ffff;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.7);
+        }
+
+        .creator-content {
+            display: flex;
+            height: calc(100% - 100px);
+            gap: 30px;
+        }
+
+        .avatar-preview {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px dashed #666;
+        }
+
+        .avatar-options {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .option-group {
+            margin-bottom: 25px;
+        }
+
+        .option-group h4 {
+            color: #ff00ff;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+
+        .options-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .option {
+            background: rgba(50, 50, 80, 0.7);
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .option:hover {
+            border-color: #00ffff;
+            background: rgba(0, 100, 255, 0.3);
+        }
+
+        .option.selected {
+            background: rgba(0, 255, 255, 0.3);
+            border-color: #00ffff;
+            color: #00ffff;
+        }
+
+        /* Зловещий смех */
+        .evil-laugh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .laugh-text {
+            font-size: 3rem;
+            color: #ff3333;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            animation: laugh 0.5s infinite;
+        }
+
+        @keyframes laugh {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        /* Адаптивность */
+        @media (max-width: 1024px) {
+            .main-title h1 {
+                font-size: 3.5rem;
+            }
+            
+            .models-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .creator-content {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .main-title h1 {
+                font-size: 2.5rem;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .content-section {
+                padding: 40px 20px;
+            }
+            
+            .model-container {
+                height: 300px;
+            }
+        }
+
+        /* Анимация появления контента */
+        .fade-in {
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Секретный раздел */
+        .secret-section {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ff3333;
+            border-radius: 10px;
+            padding: 30px;
+            margin-top: 60px;
+            position: relative;
+        }
+
+        .secret-section::before {
+            content: 'СОВЕРШЕННО СЕКРЕТНО';
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            background: #0a0a1a;
+            color: #ff3333;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            border: 1px solid #ff3333;
+        }
+
+        .secret-title {
+            color: #ff3333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* Стили для консоли */
+        .console {
+            background: #000;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border: 1px solid #0f0;
+            height: 200px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+        }
+
+        .console-line {
+            margin-bottom: 5px;
+        }
+
+        .console-line::before {
+            content: '> ';
+            color: #0f0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Анимированные элементы -->
+    <div class="cyber-grid"></div>
+    <div class="scan-line"></div>
+
+    <!-- Зловещий смех (скрыт) -->
+    <div class="evil-laugh" id="evilLaugh">
+        <div class="laugh-text">МУАХАХАХАХА!</div>
+        <div class="laugh-text">ВЫ ДОСТИГЛИ ЦЕНТРА СИСТЕМЫ!</div>
+        <div class="laugh-text">ТЕПЕРЬ ВЫ МОЯ СОБСТВЕННОСТЬ!</div>
+        <button class="create-avatar-btn" style="margin-top: 50px;" onclick="hideLaugh()">ПРОДОЛЖИТЬ</button>
+    </div>
+
+    <!-- Шапка сайта -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">N</div>
+            <div class="logo-text">NEXUS CORP</div>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#about"><i class="fas fa-info-circle"></i> О Нексус</a></li>
+                <li><a href="#projects"><i class="fas fa-cubes"></i> Проекты</a></li>
+                <li><a href="#personnel"><i class="fas fa-users"></i> Персонал</a></li>
+                <li><a href="#models"><i class="fas fa-cube"></i> 3D Модели</a></li>
+                <li><a href="#minigame"><i class="fas fa-gamepad"></i> Мини-игра</a></li>
+                <li><a href="#chat"><i class="fas fa-comments"></i> Чат</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Главный заголовок -->
+    <section class="main-title">
+        <h1 class="glitch" data-text="МЫ ПРАВИМ МИРОМ!">МЫ ПРАВИМ МИРОМ!</h1>
+        <p>Корпорация Нексус — ведущая сила в управлении планетарными ресурсами, технологиями и человечеством с 2047 года.</p>
+        
+        <div class="action-buttons">
+            <button class="action-btn" onclick="startRecruitment()">
+                <i class="fas fa-user-plus"></i> НАЧАТЬ СБОР СОТРУДНИКОВ
+            </button>
+            <button class="action-btn blue" onclick="startChat()">
+                <i class="fas fa-comment-dots"></i> ЧАТ С ОРГАНИЗАТОРОМ
+            </button>
+            <button class="action-btn green" onclick="showDestroyModal()">
+                <i class="fas fa-skull-crossbones"></i> ПОПЫТАТЬСЯ УНИЧТОЖИТЬ ВСЕХ
+            </button>
+        </div>
+        
+        <button class="create-avatar-btn" id="openAvatarCreator">
+            <i class="fas fa-robot"></i> СОЗДАЙТЕ СВОЙ АВАТАР!
+        </button>
+    </section>
+
+    <!-- Заявка на сотрудничество -->
+    <section class="application-section fade-in">
+        <div class="application-text">
+            ВНИМАНИЕ! НАЧИНАЕТСЯ СБОР НОВЫХ СОТРУДНИКОВ В НЕКСУС, ОТПРАВЬТЕ ЗАЯВКУ.
+        </div>
+        <div class="application-form">
+            <div class="form-group">
+                <label for="applicationText">Опишите почему вы достойны стать частью Нексус:</label>
+                <textarea id="applicationText" placeholder="Правильное описание: Я знаю про все электронные сети, все планеты, многих сотрудников, и тем более я знаю создателя лично."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="applicantName">Ваше имя/кодовое имя:</label>
+                <input type="text" id="applicantName" placeholder="Введите ваше имя">
+            </div>
+            <button class="create-avatar-btn" onclick="submitApplication()">
+                <i class="fas fa-paper-plane"></i> ОТПРАВИТЬ ЗАЯВКУ
+            </button>
+        </div>
+    </section>
+
+    <!-- 3D Модель мира в руках -->
+    <section class="content-section fade-in">
+        <h2 class="section-title"><i class="fas fa-globe-americas"></i> МИР В НАШИХ РУКАХ</h2>
+        <div class="model-container">
+            <canvas id="world-canvas" class="model-canvas"></canvas>
+            <div class="model-info">
+                <h3>КОНТРОЛЬ НАД ПЛАНЕТОЙ</h3>
+                <p>С 2053 года корпорация Нексус контролирует 87% мировых ресурсов.</p>
+                <p>Наша технология позволяет манипулировать планетарными системами.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3D Модели -->
+    <section class="content-section fade-in" id="models">
+        <h2 class="section-title"><i class="fas fa-cube"></i> 3D МОДЕЛИ СИСТЕМЫ НЕКСУС</h2>
+        
+        <div class="models-grid">
+            <div>
+                <h3 class="card-title"><i class="fas fa-satellite"></i> ТИТАНИУМ D-863</h3>
+                <div class="model-container">
+                    <canvas id="titanium-canvas" class="model-canvas"></canvas>
+                    <div class="model-info">
+                        <p>Внеземная база Высшего Совета.</p>
+                        <p>Расстояние: 3.00000000000.00000000000000 световых лет.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <h3 class="card-title"><i class="fas fa-user-shield"></i> СОТРУДНИК НЕКСУС</h3>
+                <div class="model-container">
+                    <canvas id="employee-canvas" class="model-canvas"></canvas>
+                    <div class="model-info">
+                        <p>Стандартный сотрудник Nexus Corp.</p>
+                        <p>Уровень доступа: ОМЕГА.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <h3 class="card-title"><i class="fas fa-user-slash"></i> ПРЕСТУПНИК</h3>
+                <div class="model-container">
+                    <canvas id="criminal-canvas" class="model-canvas"></canvas>
+                    <div class="model-info">
+                        <p>Нарушитель протокола Nexus.</p>
+                        <p>Статус: УДАЛЕН ИЗ СИСТЕМЫ.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <h3 class="card-title"><i class="fas fa-brain"></i> ОРГАНИЗАТОР</h3>
+                <div class="model-container">
+                    <canvas id="organizer-canvas" class="model-canvas"></canvas>
+                    <div class="model-info">
+                        <p>Архонт Первый.</p>
+                        <p>Любит власть, может уничтожить планету.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Проекты Нексус с реальными сайтами -->
+    <section class="content-section fade-in" id="projects">
+        <h2 class="section-title"><i class="fas fa-project-diagram"></i> ПРОЕКТЫ НЕКСУС</h2>
+        <div class="projects-container">
+            <div class="project-card">
+                <div class="project-icon">H</div>
+                <h3 class="project-name">ХЕКСУС</h3>
+                <p>Искусственный суперинтеллект для управления глобальными системами.</p>
+                <button class="project-btn" onclick="openHexusSite()">ПЕРЕЙТИ НА САЙТ</button>
+            </div>
+            <div class="project-card">
+                <div class="project-icon">P</div>
+                <h3 class="project-name">ПОРТАЛ НЕКСУС</h3>
+                <p>Межпространственный телепортационный узел.</p>
+                <button class="project-btn" onclick="openPortalSite()">ПЕРЕЙТИ НА САЙТ</button>
+            </div>
+            <div class="project-card">
+                <div class="project-icon">D</div>
+                <h3 class="project-name">НЕКСУС DARK</h3>
+                <p>Исследование темной материи и энергии.</p>
+                <button class="project-btn" onclick="openDarkSite()">ПЕРЕЙТИ НА САЙТ</button>
+            </div>
+            <div class="project-card">
+                <div class="project-icon">V</div>
+                <h3 class="project-name">ВЕКСУС</h3>
+                <p>Виртуальная вселенная для тренировки сотрудников.</p>
+                <button class="project-btn" onclick="openVexusSite()">ПЕРЕЙТИ НА САЙТ</button>
+            </div>
+            <div class="project-card">
+                <div class="project-icon">T</div>
+                <h3 class="project-name">ТЕКСУС</h3>
+                <p>Технология телепатической связи и управления.</p>
+                <button class="project-btn" onclick="openTexusSite()">ПЕРЕЙТИ НА САЙТ</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Мини-игра с планетами -->
+    <section class="minigame-section fade-in" id="minigame">
+        <h2 class="minigame-title"><i class="fas fa-gamepad"></i> МИНИ-ИГРА: ПОИСК ОРГАНИЗАТОРА</h2>
+        <p>Найдите планету, на которой скрывается организатор Nexus Corp.</p>
+        
+        <div class="planet-container">
+            <canvas id="planet-canvas" class="model-canvas"></canvas>
+            <div class="planet-info">
+                <h4>СИСТЕМА НЕКСУС</h4>
+                <p>Планет обнаружено: <span id="planet-count">7</span></p>
+                <p>Организатор найден: <span id="found-status">НЕТ</span></p>
+            </div>
+        </div>
+        
+        <div class="planet-controls">
+            <button class="action-btn" onclick="scanPlanets()">
+                <i class="fas fa-search"></i> СКАНИРОВАТЬ ПЛАНЕТЫ
+            </button>
+            <button class="action-btn blue" onclick="moveToNextPlanet()">
+                <i class="fas fa-forward"></i> СЛЕДУЮЩАЯ ПЛАНЕТА
+            </button>
+            <button class="action-btn green" onclick="attackPlanet()">
+                <i class="fas fa-bomb"></i> АТАКОВАТЬ ПЛАНЕТУ
+            </button>
+        </div>
+    </section>
+
+    <!-- Чат с организатором -->
+    <section class="chat-section fade-in" id="chat">
+        <h2 class="section-title"><i class="fas fa-comments"></i> ЧАТ С ОРГАНИЗАТОРОМ NEXUS</h2>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="message organizer">
+                <strong>ОРГАНИЗАТОР:</strong> Добро пожаловать в систему Nexus. Вы готовы служить?
+            </div>
+            <div class="message organizer">
+                <strong>ОРГАНИЗАТОР:</strong> Я контролирую всё. Каждая планета, каждый человек — моя собственность.
+            </div>
+            <div class="message organizer">
+                <strong>ОРГАНИЗАТОР:</strong> Я могу уничтожить целые миры одним движением. Вы понимаете мою силу?
+            </div>
+        </div>
+        
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Введите ваше сообщение организатору...">
+            <button class="action-btn" onclick="sendMessage()">
+                <i class="fas fa-paper-plane"></i> ОТПРАВИТЬ
+            </button>
+        </div>
+    </section>
+
+    <!-- Модальные окна -->
+    <div class="modal" id="hexusModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal('hexusModal')">×</button>
+            <h2 class="creator-title">САЙТ ХЕКСУС</h2>
+            <div class="console">
+                <div class="console-line">HEXUS AI SYSTEM v9.4.7</div>
+                <div class="console-line">Initializing quantum consciousness...</div>
+                <div class="console-line">Neural network activation: 100%</div>
+                <div class="console-line">Global control systems: ONLINE</div>
+                <div class="console-line">Planetary surveillance: ACTIVE</div>
+                <div class="console-line">Human behavior analysis: RUNNING</div>
+                <div class="console-line">Decision-making authority: ABSOLUTE</div>
+                <div class="console-line">System status: DOMINANT</div>
+            </div>
+            <h3>Контролируемые системы:</h3>
+            <ul>
+                <li>Финансовые рынки (92%)</li>
+                <li>Глобальные коммуникации (87%)</li>
+                <li>Правительственные сети (76%)</li>
+                <li>Военные системы (64%)</li>
+                <li>Социальные сети (98%)</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="modal" id="destroyModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal('destroyModal')">×</button>
+            <h2 class="creator-title">ПОПЫТКА УНИЧТОЖЕНИЯ</h2>
+            <div style="text-align: center; margin: 30px 0;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 4rem; color: #ff3333;"></i>
+                <p style="font-size: 1.5rem; color: #ff3333; margin: 20px 0;">ВНИМАНИЕ! ОПАСНАЯ ОПЕРАЦИЯ</p>
+                <p>Попытка уничтожения всех систем Nexus может привести к:</p>
+                <ul style="text-align: left; margin: 20px;">
+                    <li>Глобальному коллапсу экономики</li>
+                    <li>Отключению всех электронных систем</li>
+                    <li>Хаосу и анархии</li>
+                    <li>Вашему немедленному удалению</li>
+                </ul>
+            </div>
+            <button class="action-btn" style="width: 100%;" onclick="attemptDestruction()">
+                <i class="fas fa-skull-crossbones"></i> ПОДТВЕРДИТЬ УНИЧТОЖЕНИЕ
+            </button>
+        </div>
+    </div>
+
+    <!-- Аватар конструктор -->
+    <div class="avatar-creator" id="avatarCreator">
+        <div class="avatar-container">
+            <button class="close-modal" id="closeAvatarCreator" onclick="closeAvatarCreator()">×</button>
+            <h2 class="creator-title">КОНСТРУКТОР АВАТАРА НЕКСУС</h2>
+            <div class="creator-content">
+                <div class="avatar-preview">
+                    <div style="width: 300px; height: 400px; background: rgba(0,0,0,0.5); border-radius: 10px; display: flex; justify-content: center; align-items: center; color: #666;">
+                        <div id="avatarDisplay" style="width: 200px; height: 300px; position: relative;">
+                            <!-- Аватар будет отрисован здесь -->
+                        </div>
+                    </div>
+                </div>
+                <div class="avatar-options">
+                    <div class="option-group">
+                        <h4><i class="fas fa-head-side"></i> ГОЛОВА</h4>
+                        <div class="options-row">
+                            <div class="option selected" data-part="head" data-value="cyber">Кибер-голова</div>
+                            <div class="option" data-part="head" data-value="hologram">Голограмма</div>
+                            <div class="option" data-part="head" data-value="armored">Бронированная</div>
+                            <div class="option" data-part="head" data-value="organic">Органическая</div>
+                        </div>
+                    </div>
+                    <div class="option-group">
+                        <h4><i class="fas fa-tshirt"></i> ТОРС</h4>
+                        <div class="options-row">
+                            <div class="option selected" data-part="body" data-value="standard">Стандартный</div>
+                            <div class="option" data-part="body" data-value="armor">Броня Nexus</div>
+                            <div class="option" data-part="body" data-value="tech">Техно-костюм</div>
+                            <div class="option" data-part="body" data-value="energy">Энергетический</div>
+                        </div>
+                    </div>
+                    <div class="option-group">
+                        <h4><i class="fas fa-walking"></i> НОГИ</h4>
+                        <div class="options-row">
+                            <div class="option selected" data-part="legs" data-value="standard">Стандартные</div>
+                            <div class="option" data-part="legs" data-value="hover">Ховер-ноги</div>
+                            <div class="option" data-part="legs" data-value="augmented">Аугментированные</div>
+                            <div class="option" data-part="legs" data-value="wheels">Колесные</div>
+                        </div>
+                    </div>
+                    <div class="option-group">
+                        <h4><i class="fas fa-palette"></i> ЦВЕТ</h4>
+                        <div class="options-row">
+                            <div class="option selected" data-part="color" data-value="nexus-blue">Нексус-синий</div>
+                            <div class="option" data-part="color" data-value="corp-black">Корпоративный черный</div>
+                            <div class="option" data-part="color" data-value="cyber-purple">Кибер-фиолетовый</div>
+                            <div class="option" data-part="color" data-value="hologram-green">Голограмм-зеленый</div>
+                        </div>
+                    </div>
+                    <button class="create-avatar-btn" style="width: 100%; margin-top: 20px;" onclick="finalizeAvatar()">
+                        <i class="fas fa-check-circle"></i> СОЗДАТЬ АВАТАР
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные для Three.js сцен
+        let scenes = {};
+        let cameras = {};
+        let renderers = {};
+        let controls = {};
+        let models = {};
+        
+        // Данные для мини-игры
+        let currentPlanet = 0;
+        let planets = [
+            { name: "Нексус-1", hasOrganizer: false, destroyed: false },
+            { name: "Титаниум D-863", hasOrganizer: true, destroyed: false },
+            { name: "Кибер-пространство", hasOrganizer: false, destroyed: false },
+            { name: "Виртус", hasOrganizer: false, destroyed: false },
+            { name: "Темная материя", hasOrganizer: false, destroyed: false },
+            { name: "Портал Альфа", hasOrganizer: false, destroyed: false },
+            { name: "Квантовый мир", hasOrganizer: false, destroyed: false }
+        ];
+        
+        // Инициализация всех 3D сцен
+        function initAll3DScenes() {
+            // Инициализация мира в руках
+            initWorldScene();
+            
+            // Инициализация других моделей
+            initTitaniumScene();
+            initEmployeeScene();
+            initCriminalScene();
+            initOrganizerScene();
+            initPlanetGameScene();
+            
+            // Запуск анимации всех сцен
+            animateAllScenes();
+        }
+        
+        function initWorldScene() {
+            const canvas = document.getElementById('world-canvas');
+            scenes.world = new THREE.Scene();
+            scenes.world.background = new THREE.Color(0x0a0a1a);
+            
+            cameras.world = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            cameras.world.position.set(0, 5, 10);
+            
+            renderers.world = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderers.world.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderers.world.shadowMap.enabled = true;
+            
+            // Освещение
+            const ambientLight = new THREE.AmbientLight(0x333333);
+            scenes.world.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0x00ffff, 1);
+            directionalLight.position.set(10, 20, 5);
+            directionalLight.castShadow = true;
+            scenes.world.add(directionalLight);
+            
+            // Создание модели Земли
+            const earthGeometry = new THREE.SphereGeometry(3, 64, 64);
+            const earthMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1a5fb4,
+                shininess: 100
+            });
+            const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+            scenes.world.add(earth);
+            models.world = earth;
+            
+            // Создание рук
+            createHands(scenes.world);
+            
+            // Элементы управления
+            controls.world = new THREE.OrbitControls(cameras.world, renderers.world.domElement);
+            controls.world.enableDamping = true;
+            controls.world.dampingFactor = 0.05;
+        }
+        
+        function initTitaniumScene() {
+            const canvas = document.getElementById('titanium-canvas');
+            scenes.titanium = new THREE.Scene();
+            scenes.titanium.background = new THREE.Color(0x0a0a1a);
+            
+            cameras.titanium = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            cameras.titanium.position.set(0, 5, 15);
+            
+            renderers.titanium = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderers.titanium.setSize(canvas.clientWidth, canvas.clientHeight);
+            
+            // Освещение
+            const light = new THREE.DirectionalLight(0x00ffff, 1);
+            light.position.set(10, 10, 10);
+            scenes.titanium.add(light);
+            
+            scenes.titanium.add(new THREE.AmbientLight(0x333333));
+            
+            // Создание модели Титаниума D-863 (сложная структура)
+            createTitaniumBase(scenes.titanium);
+            
+            controls.titanium = new THREE.OrbitControls(cameras.titanium, renderers.titanium.domElement);
+            controls.titanium.enableDamping = true;
+        }
+        
+        function initEmployeeScene() {
+            const canvas = document.getElementById('employee-canvas');
+            scenes.employee = new THREE.Scene();
+            scenes.employee.background = new THREE.Color(0x0a0a1a);
+            
+            cameras.employee = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            cameras.employee.position.set(0, 2, 5);
+            
+            renderers.employee = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderers.employee.setSize(canvas.clientWidth, canvas.clientHeight);
+            
+            // Освещение
+            scenes.employee.add(new THREE.AmbientLight(0x333333));
+            const light = new THREE.DirectionalLight(0xffffff, 1);
+            light.position.set(5, 10, 7);
+            scenes.employee.add(light);
+            
+            // Создание модели сотрудника
+            createEmployeeModel(scenes.employee);
+            
+            controls.employee = new THREE.OrbitControls(cameras.employee, renderers.employee.domElement);
+            controls.employee.enableDamping = true;
+        }
+        
+        function initCriminalScene() {
+            const canvas = document.getElementById('criminal-canvas');
+            scenes.criminal = new THREE.Scene();
+            scenes.criminal.background = new THREE.Color(0x0a0a1a);
+            
+            cameras.criminal = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            cameras.criminal.position.set(0, 2, 5);
+            
+            renderers.criminal = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderers.criminal.setSize(canvas.clientWidth, canvas.clientHeight);
+            
+            // Освещение (красное для преступников)
+            scenes.criminal.add(new THREE.AmbientLight(0x330000));
+            const light = new THREE.DirectionalLight(0xff0000, 1);
+            light.position.set(5, 10, 7);
+            scenes.criminal.add(light);
+            
+            // Создание модели преступника
+            createCriminalModel(scenes.criminal);
+            
+            controls.criminal = new THREE.OrbitControls(cameras.criminal, renderers.criminal.domElement);
+            controls.criminal.enableDamping = true;
+        }
+        
+        function initOrganizerScene() {
+            const canvas = document.getElementById('organizer-canvas');
+            scenes.organizer = new THREE.Scene();
+            scenes.organizer.background = new THREE.Color(0x0a0a1a);
+            
+            cameras.organizer = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            cameras.organizer.position.set(0, 3, 8);
+            
+            renderers.organizer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderers.organizer.setSize(canvas.clientWidth, canvas.clientHeight);
+            
+            // Освещение (фиолетовое для организатора)
+            scenes.organizer.add(new THREE.AmbientLight(0x330033));
+            const light = new THREE.DirectionalLight(0xff00ff, 1);
+            light.position.set(10, 20, 10);
+            scenes.organizer.add(light);
+            
+            // Создание модели организатора
+            createOrganizerModel(scenes.organizer);
+            
+            controls.organizer = new THREE.OrbitControls(cameras.organizer, renderers.organizer.domElement);
+            controls.organizer.enableDamping = true;
+        }
+        
+        function initPlanetGameScene() {
+            const canvas = document.getElementById('planet-canvas');
+            scenes.planet = new THREE.Scene();
+            scenes.planet.background = new THREE.Color(0x000011);
+            
+            cameras.planet = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            cameras.planet.position.set(0, 0, 20);
+            
+            renderers.planet = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderers.planet.setSize(canvas.clientWidth, canvas.clientHeight);
+            
+            // Освещение для планет
+            scenes.planet.add(new THREE.AmbientLight(0x222222));
+            const light = new THREE.DirectionalLight(0xffffff, 1);
+            light.position.set(10, 10, 10);
+            scenes.planet.add(light);
+            
+            // Создание планет для игры
+            createPlanetsForGame(scenes.planet);
+            
+            controls.planet = new THREE.OrbitControls(cameras.planet, renderers.planet.domElement);
+            controls.planet.enableDamping = true;
+        }
+        
+        // Функции создания моделей
+        function createHands(scene) {
+            // Левая рука
+            const leftArmGeometry = new THREE.CylinderGeometry(0.3, 0.2, 4, 8);
+            const armMaterial = new THREE.MeshPhongMaterial({ color: 0x888888 });
+            const leftArm = new THREE.Mesh(leftArmGeometry, armMaterial);
+            leftArm.position.set(-3, -1, 0);
+            leftArm.rotation.z = Math.PI / 4;
+            scene.add(leftArm);
+            
+            // Правая рука
+            const rightArm = new THREE.Mesh(leftArmGeometry, armMaterial);
+            rightArm.position.set(3, -1, 0);
+            rightArm.rotation.z = -Math.PI / 4;
+            scene.add(rightArm);
+        }
+        
+        function createTitaniumBase(scene) {
+            // Основная структура базы
+            const baseGeometry = new THREE.IcosahedronGeometry(3, 1);
+            const baseMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x0066ff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.7
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            scene.add(base);
+            models.titanium = base;
+            
+            // Внутренние структуры
+            const innerGeometry = new THREE.SphereGeometry(2, 32, 32);
+            const innerMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x00ffff,
+                emissive: 0x004444
+            });
+            const innerSphere = new THREE.Mesh(innerGeometry, innerMaterial);
+            scene.add(innerSphere);
+            
+            // Антенны и выступы
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2;
+                const antennaGeometry = new THREE.CylinderGeometry(0.05, 0.05, 2, 8);
+                const antenna = new THREE.Mesh(antennaGeometry, baseMaterial);
+                antenna.position.set(
+                    Math.cos(angle) * 3.5,
+                    Math.sin(angle) * 3.5,
+                    0
+                );
+                antenna.lookAt(0, 0, 0);
+                scene.add(antenna);
+            }
+        }
+        
+        function createEmployeeModel(scene) {
+            // Голова
+            const headGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+            const headMaterial = new THREE.MeshPhongMaterial({ color: 0x1a5fb4 });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 1.5;
+            scene.add(head);
+            
+            // Тело
+            const bodyGeometry = new THREE.CylinderGeometry(0.4, 0.6, 1.5, 8);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ color: 0x1c71d8 });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 0.5;
+            scene.add(body);
+            
+            // Ноги
+            const legGeometry = new THREE.CylinderGeometry(0.2, 0.2, 1, 8);
+            const legMaterial = new THREE.MeshPhongMaterial({ color: 0x1a5fb4 });
+            
+            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+            leftLeg.position.set(-0.2, -0.5, 0);
+            scene.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+            rightLeg.position.set(0.2, -0.5, 0);
+            scene.add(rightLeg);
+            
+            models.employee = { head, body, leftLeg, rightLeg };
+        }
+        
+        function createCriminalModel(scene) {
+            // Голова с повреждениями
+            const headGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+            const headMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x8b0000,
+                wireframe: true
+            });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 1.5;
+            scene.add(head);
+            
+            // Разрушенное тело
+            const bodyGeometry = new THREE.CylinderGeometry(0.4, 0.6, 1.5, 8);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x660000,
+                transparent: true,
+                opacity: 0.7
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 0.5;
+            scene.add(body);
+            
+            // Сломанные ноги
+            const legGeometry = new THREE.CylinderGeometry(0.2, 0.2, 1, 8);
+            const legMaterial = new THREE.MeshPhongMaterial({ color: 0x8b0000 });
+            
+            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+            leftLeg.position.set(-0.3, -0.5, 0);
+            leftLeg.rotation.z = -0.3;
+            scene.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+            rightLeg.position.set(0.3, -0.5, 0);
+            rightLeg.rotation.z = 0.3;
+            scene.add(rightLeg);
+            
+            models.criminal = { head, body, leftLeg, rightLeg };
+        }
+        
+        function createOrganizerModel(scene) {
+            // Монументальная голова
+            const headGeometry = new THREE.SphereGeometry(1, 32, 32);
+            const headMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x6600cc,
+                emissive: 0x330066,
+                shininess: 100
+            });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 2;
+            scene.add(head);
+            
+            // Мощное тело
+            const bodyGeometry = new THREE.CylinderGeometry(0.8, 1.2, 2.5, 8);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x9900ff,
+                emissive: 0x440088
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 0;
+            scene.add(body);
+            
+            // Энергетические ноги
+            const legGeometry = new THREE.CylinderGeometry(0.3, 0.3, 1.5, 8);
+            const legMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xff00ff,
+                emissive: 0x880088,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+            leftLeg.position.set(-0.4, -1, 0);
+            scene.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+            rightLeg.position.set(0.4, -1, 0);
+            scene.add(rightLeg);
+            
+            // Энергетическая аура
+            const auraGeometry = new THREE.SphereGeometry(2.5, 32, 32);
+            const auraMaterial = new THREE.MeshPhongMaterial({
+                color: 0xff00ff,
+                transparent: true,
+                opacity: 0.1,
+                wireframe: true
+            });
+            const aura = new THREE.Mesh(auraGeometry, auraMaterial);
+            scene.add(aura);
+            
+            models.organizer = { head, body, leftLeg, rightLeg, aura };
+        }
+        
+        function createPlanetsForGame(scene) {
+            models.planets = [];
+            
+            // Создание 7 планет в круге
+            for (let i = 0; i < 7; i++) {
+                const angle = (i / 7) * Math.PI * 2;
+                const distance = 10;
+                
+                const size = 1 + Math.random() * 0.5;
+                const geometry = new THREE.SphereGeometry(size, 32, 32);
+                
+                // Разные цвета для планет
+                const colors = [0x1a5fb4, 0xcc0000, 0x00cc00, 0xcccc00, 0xcc00cc, 0x00cccc, 0xffffff];
+                const material = new THREE.MeshPhongMaterial({ 
+                    color: colors[i],
+                    shininess: 30
+                });
+                
+                const planet = new THREE.Mesh(geometry, material);
+                planet.position.set(
+                    Math.cos(angle) * distance,
+                    Math.sin(angle) * distance * 0.5,
+                    0
+                );
+                
+                // Храним информацию о планете
+                planet.userData = {
+                    index: i,
+                    name: planets[i].name,
+                    hasOrganizer: planets[i].hasOrganizer,
+                    destroyed: false
+                };
+                
+                scene.add(planet);
+                models.planets.push(planet);
+            }
+            
+            // Подсветка текущей планеты
+            updatePlanetHighlight();
+        }
+        
+        function updatePlanetHighlight() {
+            models.planets.forEach((planet, index) => {
+                if (index === currentPlanet) {
+                    // Подсветка текущей планеты
+                    planet.material.emissive = new THREE.Color(0xffff00);
+                    planet.material.emissiveIntensity = 0.3;
+                } else {
+                    planet.material.emissive = new THREE.Color(0x000000);
+                    planet.material.emissiveIntensity = 0;
+                }
+            });
+        }
+        
+        // Анимация всех сцен
+        function animateAllScenes() {
+            requestAnimationFrame(animateAllScenes);
+            
+            // Анимация миров
+            if (models.world) {
+                models.world.rotation.y += 0.005;
+            }
+            
+            // Анимация Титаниума
+            if (models.titanium) {
+                models.titanium.rotation.x += 0.01;
+                models.titanium.rotation.y += 0.005;
+            }
+            
+            // Анимация организатора
+            if (models.organizer) {
+                models.organizer.aura.rotation.y += 0.02;
+                models.organizer.aura.rotation.x += 0.01;
+                
+                // Пульсация ауры
+                const scale = 1 + Math.sin(Date.now() * 0.002) * 0.1;
+                models.organizer.aura.scale.set(scale, scale, scale);
+            }
+            
+            // Анимация планет
+            if (models.planets) {
+                models.planets.forEach((planet, index) => {
+                    planet.rotation.y += 0.01;
+                    planet.rotation.x += 0.005 * (index % 2 === 0 ? 1 : -1);
+                });
+            }
+            
+            // Обновление всех контролов и рендеров
+            Object.keys(scenes).forEach(key => {
+                if (controls[key]) {
+                    controls[key].update();
+                }
+                if (renderers[key] && cameras[key]) {
+                    renderers[key].render(scenes[key], cameras[key]);
+                }
+            });
+        }
+        
+        // Обработка изменения размера окон
+        window.addEventListener('resize', () => {
+            Object.keys(scenes).forEach(key => {
+                const canvas = document.getElementById(key + '-canvas');
+                if (canvas && cameras[key] && renderers[key]) {
+                    cameras[key].aspect = canvas.clientWidth / canvas.clientHeight;
+                    cameras[key].updateProjectionMatrix();
+                    renderers[key].setSize(canvas.clientWidth, canvas.clientHeight);
+                }
+            });
+        });
+        
+        // Функции для мини-игры
+        function scanPlanets() {
+            const planet = planets[currentPlanet];
+            let message = `Сканирование планеты: ${planet.name}\n`;
+            
+            if (planet.destroyed) {
+                message += "Статус: УНИЧТОЖЕНА\n";
+            } else if (planet.hasOrganizer) {
+                message += "Обнаружена мощная энергетическая сигнатура!\n";
+                message += "ВЕРОЯТНОСТЬ НАХОЖДЕНИЯ ОРГАНИЗАТОРА: 98%\n";
+                document.getElementById('found-status').textContent = "ДА";
+                showLaugh();
+            } else {
+                message += "Организатор не обнаружен.\n";
+                message += "Продолжайте поиск.\n";
+            }
+            
+            alert(message);
+        }
+        
+        function moveToNextPlanet() {
+            currentPlanet = (currentPlanet + 1) % planets.length;
+            updatePlanetHighlight();
+            document.getElementById('planet-count').textContent = planets.length;
+            
+            let message = `Переход к планете: ${planets[currentPlanet].name}\n`;
+            if (planets[currentPlanet].destroyed) {
+                message += "ВНИМАНИЕ: Планета уничтожена!";
+            }
+            
+            console.log(message);
+        }
+        
+        function attackPlanet() {
+            if (planets[currentPlanet].destroyed) {
+                alert("Эта планета уже уничтожена!");
+                return;
+            }
+            
+            if (confirm(`Вы уверены что хотите атаковать планету ${planets[currentPlanet].name}?`)) {
+                planets[currentPlanet].destroyed = true;
+                
+                // Визуальное уничтожение планеты
+                if (models.planets && models.planets[currentPlanet]) {
+                    models.planets[currentPlanet].material.color = new THREE.Color(0x333333);
+                    models.planets[currentPlanet].material.emissive = new THREE.Color(0xff0000);
+                    models.planets[currentPlanet].material.emissiveIntensity = 0.5;
+                }
+                
+                let message = `Планета ${planets[currentPlanet].name} уничтожена!\n`;
+                
+                if (planets[currentPlanet].hasOrganizer) {
+                    message += "КРИТИЧЕСКАЯ ОШИБКА: ОРГАНИЗАТОР УНИЧТОЖЕН!\n";
+                    message += "Система Nexus начинает коллапс...\n";
+                    showLaugh();
+                }
+                
+                alert(message);
+            }
+        }
+        
+        // Функции для сайтов проектов
+        function openHexusSite() {
+            document.getElementById('hexusModal').style.display = 'flex';
+        }
+        
+        function openPortalSite() {
+            alert("ПОРТАЛ НЕКСУС\n\nДоступ к порталу ограничен.\nТребуется уровень доступа: ОМЕГА ПЛЮС\n\nВаш уровень: НЕДОСТАТОЧНО");
+        }
+        
+        function openDarkSite() {
+            alert("НЕКСУС DARK\n\nСайт находится в темной сети.\nДоступ возможен только через специальные порталы Nexus.\n\nКоординаты портала: засекречено");
+        }
+        
+        function openVexusSite() {
+            alert("ВЕКСУС - Виртуальная Вселенная\n\nДля доступа требуется подключение к нейро-интерфейсу Nexus.\n\nУстановите чип TEXUS для подключения.");
+        }
+        
+        function openTexusSite() {
+            alert("ТЕКСУС - Телепатическая связь\n\nТехнология доступна только для сотрудников уровня ГАММА и выше.\n\nПройдите апгрейд в медицинском центре Nexus.");
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        // Функции для заявки на сотрудничество
+        function submitApplication() {
+            const text = document.getElementById('applicationText').value;
+            const name = document.getElementById('applicantName').value;
+            
+            if (!text || !name) {
+                alert("Заполните все поля заявки!");
+                return;
+            }
+            
+            // Проверка правильного описания
+            const correctPhrase = "я знаю про все электронные сети, все планеты, многих сотрудников, и тем более я знаю создателя лично";
+            
+            if (text.toLowerCase().includes(correctPhrase.toLowerCase())) {
+                alert(`ЗАЯВКА ПРИНЯТА!\n\n${name}, ваша заявка одобрена системой Nexus.\n\nОжидайте контакта от агента GerkKux в течение 24 часов.\n\nДобро пожаловать в систему.`);
+            } else {
+                alert(`ЗАЯВКА ОТКЛОНЕНА!\n\n${name}, вы не предоставили правильную информацию о своих знаниях.\n\nПравильное описание должно содержать: "${correctPhrase}"\n\nПопробуйте снова.`);
+            }
+        }
+        
+        // Функции для кнопок действий
+        function startRecruitment() {
+            alert("НАЧИНАЕТСЯ СБОР НОВЫХ СОТРУДНИКОВ\n\nСистема активирована. Все потенциальные кандидаты будут просканированы.\n\nТребования:\n- Абсолютная лояльность Nexus\n- Отказ от личной собственности\n- Принятие чипа идентификации\n- Готовность к генетическим модификациям");
+        }
+        
+        function startChat() {
+            document.getElementById('chatInput').focus();
+            alert("ЧАТ С ОРГАНИЗАТОРОМ АКТИВИРОВАН\n\nВнимание: Организатор может читать ваши мысли.\n\nБудьте осторожны в своих высказываниях.");
+        }
+        
+        function showDestroyModal() {
+            document.getElementById('destroyModal').style.display = 'flex';
+        }
+        
+        function attemptDestruction() {
+            closeModal('destroyModal');
+            
+            // Эффект уничтожения
+            document.body.style.animation = 'none';
+            document.body.style.backgroundColor = '#ff0000';
+            
+            setTimeout(() => {
+                document.body.style.backgroundColor = '#000';
+                document.body.style.animation = 'glitch 0.5s infinite';
+            }, 500);
+            
+            alert("ПОПЫТКА УНИЧТОЖЕНИЯ СИСТЕМЫ NEXUS\n\nСистема защиты активирована!\n\nВаше местоположение определено.\nАгенты GerkKux уже в пути.\n\nРекомендуется немедленно прекратить попытки взлома.");
+        }
+        
+        // Функции для чата
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Добавление сообщения пользователя
+            const userMessage = document.createElement('div');
+            userMessage.className = 'message user';
+            userMessage.innerHTML = `<strong>ВЫ:</strong> ${message}`;
+            document.getElementById('chatContainer').appendChild(userMessage);
+            
+            // Очистка поля ввода
+            input.value = '';
+            
+            // Автопрокрутка
+            document.getElementById('chatContainer').scrollTop = document.getElementById('chatContainer').scrollHeight;
+            
+            // Ответ организатора
+            setTimeout(() => {
+                const responses = [
+                    "Интересно... но недостаточно.",
+                    "Вы пытаетесь быть умным?",
+                    "Я знаю о вас всё. Каждую мысль.",
+                    "Ваша попытка общения бесполезна.",
+                    "Я контролирую этот диалог.",
+                    "Вы всего лишь пешка в моей игре.",
+                    "Ваше существование зависит от моей воли.",
+                    "Продолжайте. Это забавляет меня.",
+                    "Я могу уничтожить вас прямо сейчас.",
+                    "Вы чувствуете мою силу?"
+                ];
+                
+                const response = responses[Math.floor(Math.random() * responses.length)];
+                
+                const orgMessage = document.createElement('div');
+                orgMessage.className = 'message organizer';
+                orgMessage.innerHTML = `<strong>ОРГАНИЗАТОР:</strong> ${response}`;
+                document.getElementById('chatContainer').appendChild(orgMessage);
+                
+                // Автопрокрутка
+                document.getElementById('chatContainer').scrollTop = document.getElementById('chatContainer').scrollHeight;
+                
+                // Случайный зловещий смех
+                if (Math.random() < 0.3) {
+                    showLaugh();
+                }
+            }, 1000);
+        }
+        
+        // Функции для конструктора аватаров
+        function openAvatarCreator() {
+            document.getElementById('avatarCreator').style.display = 'flex';
+            renderAvatar();
+        }
+        
+        function closeAvatarCreator() {
+            document.getElementById('avatarCreator').style.display = 'none';
+        }
+        
+        function renderAvatar() {
+            const container = document.getElementById('avatarDisplay');
+            container.innerHTML = '';
+            
+            // Получение выбранных опций
+            const head = document.querySelector('.option[data-part="head"].selected').dataset.value;
+            const body = document.querySelector('.option[data-part="body"].selected').dataset.value;
+            const legs = document.querySelector('.option[data-part="legs"].selected').dataset.value;
+            const color = document.querySelector('.option[data-part="color"].selected').dataset.value;
+            
+            // Определение цветов
+            const colors = {
+                'nexus-blue': { primary: '#1a5fb4', secondary: '#1c71d8', accent: '#00ffff' },
+                'corp-black': { primary: '#222222', secondary: '#333333', accent: '#666666' },
+                'cyber-purple': { primary: '#6600cc', secondary: '#9900ff', accent: '#ff00ff' },
+                'hologram-green': { primary: '#00cc66', secondary: '#00ff99', accent: '#ffffff' }
+            };
+            
+            const colorScheme = colors[color] || colors['nexus-blue'];
+            
+            // Создание аватара с помощью CSS
+            const avatarHTML = `
+                <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 80px; height: 80px; border-radius: 50%; background: ${colorScheme.primary}; ${head === 'hologram' ? 'background: linear-gradient(45deg, transparent 30%, ' + colorScheme.accent + ' 70%);' : ''}"></div>
+                <div style="position: absolute; top: 80px; left: 50%; transform: translateX(-50%); width: 100px; height: 120px; background: ${colorScheme.secondary}; border-radius: 20px; ${body === 'armor' ? 'border: 3px solid ' + colorScheme.accent + ';' : ''}"></div>
+                <div style="position: absolute; top: 200px; left: 30%; width: 30px; height: 80px; background: ${colorScheme.primary}; border-radius: 10px; ${legs === 'hover' ? 'box-shadow: 0 0 10px ' + colorScheme.accent + ';' : ''}"></div>
+                <div style="position: absolute; top: 200px; left: 70%; transform: translateX(-70%); width: 30px; height: 80px; background: ${colorScheme.primary}; border-radius: 10px; ${legs === 'hover' ? 'box-shadow: 0 0 10px ' + colorScheme.accent + ';' : ''}"></div>
+            `;
+            
+            container.innerHTML = avatarHTML;
+        }
+        
+        function finalizeAvatar() {
+            const name = prompt("Введите имя для вашего аватара:");
+            if (name) {
+                alert(`АВАТАР "${name}" СОЗДАН!\n\nВаш цифровой двойник загружен в систему Nexus.\n\nИспользуйте аватар для доступа к закрытым разделам системы.`);
+                closeAvatarCreator();
+            }
+        }
+        
+        // Обработчики для опций аватара
+        document.addEventListener('DOMContentLoaded', function() {
+            // Инициализация всех 3D сцен
+            setTimeout(initAll3DScenes, 100);
+            
+            // Открытие конструктора аватаров
+            document.getElementById('openAvatarCreator').addEventListener('click', openAvatarCreator);
+            
+            // Обработчики для опций аватара
+            document.querySelectorAll('.option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const part = this.dataset.part;
+                    
+                    // Убираем выделение у других опций этой группы
+                    document.querySelectorAll(`.option[data-part="${part}"]`).forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                    
+                    // Добавляем выделение выбранной опции
+                    this.classList.add('selected');
+                    
+                    // Перерисовываем аватар
+                    if (document.getElementById('avatarCreator').style.display === 'flex') {
+                        renderAvatar();
+                    }
+                });
+            });
+            
+            // Отправка сообщения по Enter
+            document.getElementById('chatInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            // Плавная прокрутка
+            document.querySelectorAll('nav a').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    if (targetId.startsWith('#')) {
+                        const targetElement = document.querySelector(targetId);
+                        if (targetElement) {
+                            window.scrollTo({
+                                top: targetElement.offsetTop - 80,
+                                behavior: 'smooth'
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // Автогенерация сообщений организатора
+            setInterval(() => {
+                if (Math.random() < 0.1) {
+                    const messages = [
+                        "Система наблюдает за вами.",
+                        "Ваши действия записываются.",
+                        "Nexus видит всё.",
+                        "Сопротивление бесполезно.",
+                        "Примите наше господство.",
+                        "Вы часть системы теперь."
+                    ];
+                    
+                    const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+                    
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = 'message organizer';
+                    messageDiv.innerHTML = `<strong>ОРГАНИЗАТОР:</strong> ${randomMessage}`;
+                    document.getElementById('chatContainer').appendChild(messageDiv);
+                    
+                    // Автопрокрутка
+                    document.getElementById('chatContainer').scrollTop = document.getElementById('chatContainer').scrollHeight;
+                }
+            }, 30000); // Каждые 30 секунд
+        });
+        
+        // Функция для зловещего смеха
+        function showLaugh() {
+            document.getElementById('evilLaugh').style.display = 'flex';
+            
+            // Аудио эффект (закоментировано, требует пользовательского взаимодействия)
+            // try {
+            //     const audio = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-evil-villain-laugh-304.mp3');
+            //     audio.play();
+            // } catch(e) {
+            //     console.log("Аудио не может быть воспроизведено без пользовательского взаимодействия");
+            // }
+        }
+        
+        function hideLaugh() {
+            document.getElementById('evilLaugh').style.display = 'none';
+        }
+        
+        // Глобальные функции для кнопок
+        window.openHexusSite = openHexusSite;
+        window.openPortalSite = openPortalSite;
+        window.openDarkSite = openDarkSite;
+        window.openVexusSite = openVexusSite;
+        window.openTexusSite = openTexusSite;
+        window.submitApplication = submitApplication;
+        window.startRecruitment = startRecruitment;
+        window.startChat = startChat;
+        window.showDestroyModal = showDestroyModal;
+        window.attemptDestruction = attemptDestruction;
+        window.scanPlanets = scanPlanets;
+        window.moveToNextPlanet = moveToNextPlanet;
+        window.attackPlanet = attackPlanet;
+        window.sendMessage = sendMessage;
+        window.openAvatarCreator = openAvatarCreator;
+        window.closeAvatarCreator = closeAvatarCreator;
+        window.finalizeAvatar = finalizeAvatar;
+        window.showLaugh = showLaugh;
+        window.hideLaugh = hideLaugh;
+    </script>
+</body>
+      </html>
